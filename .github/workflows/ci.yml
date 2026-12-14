@@ -110,6 +110,17 @@ jobs:
       - name: build
         run: go build -trimpath -o bv ./cmd/bv
 
+      # The only run of a darwin binary anywhere: release.yml cross-compiles
+      # the darwin archives on ubuntu and never executes them. This used to be
+      # a second macOS job (smoke, below), and it was folded in here because
+      # every macOS job is a separate wait for a hosted arm64 runner — on
+      # 2026-12-14 smoke was never acquired at all ("not acquired by Runner of
+      # type hosted even after multiple attempts") while this job, queued at
+      # the same moment, got a runner ten minutes later and passed. One macOS
+      # job keeps the coverage and halves the exposure to that queue.
+      - name: run
+        run: ./bv --version
+
   # Here rather than only in release.yml so a broken release config fails a PR
   # instead of a tag that is already public.
   release-config:
@@ -137,15 +148,12 @@ jobs:
           .github/scripts/check-release-version.sh "$tag"
           .github/scripts/extract-changelog.sh "$tag" >/dev/null
 
-  # The only job that runs the binary. A build that dies on startup passes
-  # every job above.
+  # Runs the binary as a user installs it, via `go install` onto PATH, which
+  # check's `./bv --version` does not exercise. Linux only: check already runs
+  # a darwin binary, and a second macOS job only doubles the runner wait.
   smoke:
-    name: Install smoke test (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
+    name: Install smoke test
+    runs-on: ubuntu-latest
     env:
       CGO_ENABLED: "0"
     steps:

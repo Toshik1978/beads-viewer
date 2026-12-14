@@ -40,7 +40,10 @@ Four workflows:
 
 - **`ci.yml`** — the gate on Linux and macOS, plus `release-config` (so a
   broken release config fails a PR, not a public tag), an install smoke test
-  that actually *runs* the binary, `govulncheck`, and coverage. Coverage uses
+  that actually *runs* the binary, `govulncheck`, and coverage. macOS gets
+  exactly one job — `check`, which also runs the darwin binary it builds —
+  because hosted macOS runners are capacity-starved and every extra macOS job
+  is another chance never to be assigned one. Coverage uses
   `-coverpkg=./...` and is gated at **80%** against a current 90.8% — a floor
   that far below fires only on a collapse, rather than policing ordinary
   movement. The gate runs *after* the badge is published; failing first would
